@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>轧钢生产流程模拟计算器</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.3.0/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-blue: #189de4;
+            --secondary-blue: #146ca4;
+            --dark-bg: #0c141c;
+            --card-bg: #1a2634;
+            --input-bg: #243444;
+            --text-primary: #e0e6ed;
+            --text-secondary: #94a3b8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --accent: #52b7e9;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--dark-bg) 0%, #1a2a3a 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: var(--card-bg);
+            border-radius: 10px;
+            border: 1px solid var(--secondary-blue);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        header h1 {
+            color: var(--primary-blue);
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        header p {
+            color: var(--text-secondary);
+            font-size: 1.1em;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 10px;
+            padding: 25px;
+            border: 1px solid var(--secondary-blue);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .card h2 {
+            color: var(--primary-blue);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--secondary-blue);
+            font-size: 1.5em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            background: var(--input-bg);
+            border: 2px solid var(--secondary-blue);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 0 3px rgba(24, 157, 228, 0.1);
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .slider-container input[type="range"] {
+            flex: 1;
+            height: 8px;
+            -webkit-appearance: none;
+            background: var(--input-bg);
+            border-radius: 4px;
+            outline: none;
+        }
+
+        .slider-container input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: var(--primary-blue);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .slider-container input[type="range"]::-webkit-slider-thumb:hover {
+            background: var(--accent);
+        }
+
+        .slider-value {
+            min-width: 80px;
+            text-align: right;
+            color: var(--primary-blue);
+            font-weight: bold;
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+        }
+
+        .results-section {
+            margin-top: 20px;
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, var(--input-bg) 0%, #2a3f52 100%);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 4px solid var(--primary-blue);
+        }
+
+        .result-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: var(--primary-blue);
+            margin: 10px 0;
+        }
+
+        .result-label {
+            color: var(--text-secondary);
+            font-size: 1em;
+        }
+
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--secondary-blue);
+        }
+
+        .detail-item:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            color: var(--text-secondary);
+        }
+
+        .detail-value {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        .btn-reset {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, var(--secondary-blue) 0%, var(--primary-blue) 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 20px;
+        }
+
+        .btn-reset:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(24, 157, 228, 0.4);
+        }
+
+        .btn-reset:active {
+            transform: translateY(0);
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-good {
+            background: var(--success);
+            box-shadow: 0 0 8px var(--success);
+        }
+
+        .status-warning {
+            background: var(--warning);
+            box-shadow: 0 0 8px var(--warning);
+        }
+
+        .status-danger {
+            background: var(--danger);
+            box-shadow: 0 0 8px var(--danger);
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .input-row {
+                grid-template-columns: 1fr;
+            }
+
+            header h1 {
+                font-size: 1.8em;
+            }
+
+            .result-value {
+                font-size: 2em;
+            }
+        }
+
+        .section-title {
+            color: var(--accent);
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .formula-info {
+            background: rgba(24, 157, 228, 0.1);
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+            color: var(--text-secondary);
+            border-left: 3px solid var(--primary-blue);
+        }
+
+        .tooltip {
+            position: relative;
+            display: inline-block;
+            cursor: help;
+            color: var(--primary-blue);
+            margin-left: 5px;
+        }
+
+        .tooltip:hover::after {
+            content: attr(data-tip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--dark-bg);
+            color: var(--text-primary);
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            white-space: nowrap;
+            z-index: 100;
+            border: 1px solid var(--secondary-blue);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏭 轧钢生产流程模拟计算器</h1>
+            <p>基于真实轧钢工艺参数的实时生产时间与废品率预测系统</p>
+        </header>
+
+        <div class="main-content">
+            <!-- 左侧输入区域 -->
+            <div class="card">
+                <h2>📊 输入参数</h2>
+
+                <!-- 钢坯尺寸 -->
+                <div class="section-title">钢坯尺寸 (mm)</div>
+                <div class="form-group input-row">
+                    <div>
+                        <label>长度</label>
+                        <input type="number" id="billetLength" value="12000" min="1000" step="100">
+                    </div>
+                    <div>
+                        <label>宽度</label>
+                        <input type="number" id="billetWidth" value="300" min="50" step="10">
+                    </div>
+                    <div>
+                        <label>厚度</label>
+                        <input type="number" id="billetThickness" value="200" min="20" step="10">
+                    </div>
+                </div>
+
+                <!-- 成品规格 -->
+                <div class="section-title">成品规格 (mm)</div>
+                <div class="form-group input-row">
+                    <div>
+                        <label>目标厚度</label>
+                        <input type="number" id="targetThickness" value="20" min="1" step="0.5">
+                    </div>
+                    <div>
+                        <label>目标宽度</label>
+                        <input type="number" id="targetWidth" value="1500" min="100" step="50">
+                    </div>
+                    <div>
+                        <label>成品长度</label>
+                        <input type="number" id="targetLength" value="12000" min="1000" step="100">
+                    </div>
+                </div>
+
+                <!-- 总重量 -->
+                <div class="form-group">
+                    <label>总产量/重量 (吨) <span class="tooltip" data-tip="需要生产的钢坯总重量">ℹ️</span></label>
+                    <input type="number" id="totalWeight" value="500" min="1" step="10">
+                    <div id="weightDebug" style="font-size: 0.8em; color: var(--text-secondary); margin-top: 5px;">
+                        当前值: 500 吨
+                    </div>
+                </div>
+
+                <!-- 材质类型 -->
+                <div class="form-group">
+                    <label>材质类型</label>
+                    <select id="materialType">
+                        <option value="carbon">普碳钢 - 易加工</option>
+                        <option value="stainless">不锈钢 - 中等难度</option>
+                        <option value="alloy">合金钢 - 高难度</option>
+                    </select>
+                </div>
+
+                <!-- 设备参数 -->
+                <div class="section-title">设备参数</div>
+                <div class="form-group">
+                    <label>最大轧制速度 (m/s)</label>
+                    <div class="slider-container">
+                        <input type="range" id="maxSpeed" min="5" max="30" step="0.5" value="15">
+                        <span class="slider-value" id="maxSpeedValue">15.0</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>咬入速度 (m/s)</label>
+                    <div class="slider-container">
+                        <input type="range" id="biteSpeed" min="0.5" max="5" step="0.1" value="1.5">
+                        <span class="slider-value" id="biteSpeedValue">1.5</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>道次间隙时间 (秒)</label>
+                    <div class="slider-container">
+                        <input type="range" id="gapTime" min="1" max="10" step="0.5" value="3">
+                        <span class="slider-value" id="gapTimeValue">3.0</span>
+                    </div>
+                </div>
+
+                <button class="btn-reset" onclick="resetCalculator()">🔄 重置所有参数</button>
+                <button class="btn-reset" onclick="testCalculation()" style="background: linear-gradient(135deg, var(--warning) 0%, var(--danger) 100%);">🔧 测试计算</button>
+            </div>
+
+            <!-- 右侧输出区域 -->
+            <div class="card results-section">
+                <h2>📈 计算结果</h2>
+
+                <!-- 核心结果 -->
+                <div class="result-card">
+                    <div class="result-label">预计生产时间</div>
+                    <div class="result-value" id="productionTime">--:--</div>
+                    <div style="color: var(--text-secondary); font-size: 0.9em;">
+                        包含所有道次和间隙时间
+                    </div>
+                </div>
+
+                <div class="result-card" style="border-left-color: var(--warning);">
+                    <div class="result-label">预估废品率</div>
+                    <div class="result-value" id="scrapRate">--%</div>
+                    <div style="color: var(--text-secondary); font-size: 0.9em;">
+                        基于延伸系数和材质难度
+                    </div>
+                </div>
+
+                <!-- 详细数据 -->
+                <div class="section-title">📋 计算明细</div>
+                <div style="background: var(--input-bg); border-radius: 8px; padding: 15px;">
+                    <div class="detail-item">
+                        <span class="detail-label">总延伸系数</span>
+                        <span class="detail-value" id="elongationFactor">--</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">轧制道次数</span>
+                        <span class="detail-value" id="passCount">--</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">单道次平均压下量</span>
+                        <span class="detail-value" id="avgReduction">--</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">总轧制长度</span>
+                        <span class="detail-value" id="totalLength">--</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">平均秒流量</span>
+                        <span class="detail-value" id="avgFlowRate">--</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">需要钢坯数量</span>
+                        <span class="detail-value" id="billetCount">--</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">材质难度系数</span>
+                        <span class="detail-value" id="materialDifficulty">--</span>
+                    </div>
+                </div>
+
+                <!-- 图表 -->
+                <div class="section-title" style="margin-top: 20px;">📊 可视化分析</div>
+                <div class="chart-container">
+                    <canvas id="scrapRateChart"></canvas>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="dimensionChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- 计算公式说明 -->
+        <div class="card full-width" style="margin-top: 20px;">
+            <h2>📚 计算公式说明</h2>
+            <div class="formula-info">
+                <strong>延伸系数：</strong> λ = A₁ / A₂ = (W₁ × H₁) / (W₂ × H₂)<br>
+                <strong>道次数计算：</strong> n = log(λ) / log(r) + 1，其中 r 为每道次平均延伸系数<br>
+                <strong>生产时间：</strong> T = n × (t_rolling + t_gap) × N_billet<br>
+                <strong>废品率：</strong> Scrap% = (k_material × λ^α) × 100%，其中 k_material 为材质难度系数
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 材质难度系数
+        const materialCoefficients = {
+            carbon: { difficulty: 1.0, name: '普碳钢', color: '#10b981' },
+            stainless: { difficulty: 1.5, name: '不锈钢', color: '#f59e0b' },
+            alloy: { difficulty: 2.0, name: '合金钢', color: '#ef4444' }
+        };
+
+        // 钢材密度 (kg/m³)
+        const steelDensity = 7850;
+
+        // 初始化图表
+        let scrapRateChart = null;
+        let dimensionChart = null;
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeCharts();
+            attachEventListeners();
+            calculate();
+        });
+
+        function initializeCharts() {
+            // 废品率趋势图
+            const scrapCtx = document.getElementById('scrapRateChart').getContext('2d');
+            scrapRateChart = new Chart(scrapCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: '废品率趋势 (%)',
+                        data: [],
+                        borderColor: '#f59e0b',
+                        backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#f59e0b'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#94a3b8'
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: '厚度变化对废品率的影响',
+                            color: '#e0e6ed',
+                            font: {
+                                size: 14
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: true,
+                            title: {
+                                display: true,
+                                text: '目标厚度 (mm)',
+                                color: '#94a3b8'
+                            },
+                            grid: {
+                                color: '#243444'
+                            },
+                            ticks: {
+                                color: '#94a3b8'
+                            }
+                        },
+                        y: {
+                            display: true,
+                            title: {
+                                display: true,
+                                text: '废品率 (%)',
+                                color: '#94a3b8'
+                            },
+                            grid: {
+                                color: '#243444'
+                            },
+                            ticks: {
+                                color: '#94a3b8'
+                            },
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+
+            // 尺寸对比图
+            const dimCtx = document.getElementById('dimensionChart').getContext('2d');
+            dimensionChart = new Chart(dimCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['原料', '成品'],
+                    datasets: [
+                        {
+                            label: '厚度 (mm)',
+                            data: [],
+                            backgroundColor: 'rgba(24, 157, 228, 0.7)',
+                            borderColor: '#189de4',
+                            borderWidth: 2
+                        },
+                        {
+                            label: '宽度 (mm)',
+                            data: [],
+                            backgroundColor: 'rgba(82, 183, 233, 0.7)',
+                            borderColor: '#52b7e9',
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#94a3b8'
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: '原料与成品尺寸对比',
+                            color: '#e0e6ed',
+                            font: {
+                                size: 14
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: '#243444'
+                            },
+                            ticks: {
+                                color: '#94a3b8'
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: '#243444'
+                            },
+                            ticks: {
+                                color: '#94a3b8'
+                            },
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function attachEventListeners() {
+            // 为所有输入框添加实时计算
+            const inputs = document.querySelectorAll('input, select');
+            inputs.forEach(input => {
+                input.addEventListener('input', function() {
+                    // 更新滑动条显示值
+                    if (this.type === 'range') {
+                        const valueSpan = document.getElementById(this.id + 'Value');
+                        if (valueSpan) {
+                            valueSpan.textContent = parseFloat(this.value).toFixed(1);
+                        }
+                    }
+                    calculate();
+                });
+                input.addEventListener('change', calculate);
+            });
+
+            // 专门为totalWeight添加调试事件监听器
+            const totalWeightInput = document.getElementById('totalWeight');
+            if (totalWeightInput) {
+                totalWeightInput.addEventListener('input', function() {
+                    console.log('totalWeight 输入事件触发，新值:', this.value);
+                });
+                totalWeightInput.addEventListener('change', function() {
+                    console.log('totalWeight 变更事件触发，新值:', this.value);
+                });
+            }
+        }
+
+        function calculate() {
+            try {
+                console.log('=== calculate() 被调用 ===');
+
+                // 获取输入值
+                const billetLength = parseFloat(document.getElementById('billetLength').value);
+                const billetWidth = parseFloat(document.getElementById('billetWidth').value);
+                const billetThickness = parseFloat(document.getElementById('billetThickness').value);
+                const targetThickness = parseFloat(document.getElementById('targetThickness').value);
+                const targetWidth = parseFloat(document.getElementById('targetWidth').value);
+                const targetLength = parseFloat(document.getElementById('targetLength').value);
+                const totalWeight = parseFloat(document.getElementById('totalWeight').value);
+                const materialType = document.getElementById('materialType').value;
+                const maxSpeed = parseFloat(document.getElementById('maxSpeed').value);
+                const biteSpeed = parseFloat(document.getElementById('biteSpeed').value);
+                const gapTime = parseFloat(document.getElementById('gapTime').value);
+
+                console.log('输入值 - totalWeight:', totalWeight);
+
+                // 验证输入
+                if (isNaN(billetLength) || isNaN(billetWidth) || isNaN(billetThickness) ||
+                    isNaN(targetThickness) || isNaN(targetWidth) || isNaN(totalWeight) ||
+                    isNaN(maxSpeed) || isNaN(biteSpeed) || isNaN(gapTime) ||
+                    billetLength <= 0 || billetWidth <= 0 || billetThickness <= 0 ||
+                    targetThickness <= 0 || targetWidth <= 0 || totalWeight <= 0 ||
+                    maxSpeed <= 0 || biteSpeed <= 0 || gapTime <= 0) {
+                    console.log('验证失败，输入值无效');
+                    return;
+                }
+
+            // 验证输入
+            if (isNaN(billetLength) || isNaN(billetWidth) || isNaN(billetThickness) ||
+                isNaN(targetThickness) || isNaN(targetWidth) || isNaN(totalWeight) ||
+                isNaN(maxSpeed) || isNaN(biteSpeed) || isNaN(gapTime) ||
+                billetLength <= 0 || billetWidth <= 0 || billetThickness <= 0 ||
+                targetThickness <= 0 || targetWidth <= 0 || totalWeight <= 0 ||
+                maxSpeed <= 0 || biteSpeed <= 0 || gapTime <= 0) {
+                console.log('验证失败，输入值无效');
+                return;
+            }
+
+            // 1. 计算原料和成品的截面积 (mm²)
+            const billetArea = billetWidth * billetThickness;
+            const targetArea = targetWidth * targetThickness;
+
+            // 2. 计算总延伸系数
+            const elongationFactor = billetArea / targetArea;
+
+            // 3. 计算单根钢坯重量 (吨)
+            const billetVolume = billetLength * billetWidth * billetThickness / 1e9; // m³
+            const billetWeight = billetVolume * steelDensity / 1000; // 吨
+
+            // 4. 计算需要的钢坯数量
+            // 确保至少需要1根钢坯
+            const billetCount = Math.max(1, Math.ceil(totalWeight / billetWeight));
+
+            // 5. 计算道次数
+            // 根据压下量计算道次数，确保至少1道
+            const thicknessReductionRatio = billetThickness / targetThickness;
+            const avgElongationPerPass = 1.18; // 平均每道次延伸系数
+            const minPasses = Math.ceil(Math.log(elongationFactor) / Math.log(avgElongationPerPass));
+            const thicknessBasedPasses = Math.max(1, Math.ceil(Math.log(thicknessReductionRatio) / Math.log(avgElongationPerPass)));
+            const passCount = Math.max(minPasses, thicknessBasedPasses, 1);
+
+            // 6. 计算轧制时间
+            // 考虑延伸系数后的实际长度
+            const actualRolledLength = (billetLength / 1000) * elongationFactor; // 米
+
+            // 咬入阶段长度（假设为咬入速度下的10米）
+            const biteDistance = Math.min(10, actualRolledLength); // 米
+            // 稳定轧制阶段长度
+            const rollingDistance = actualRolledLength - biteDistance; // 米
+
+            // 咬入时间
+            const biteTime = biteDistance / biteSpeed;
+            // 稳定轧制时间
+            const rollingTime = rollingDistance / maxSpeed;
+            // 单道次时间
+            const passTime = biteTime + rollingTime + gapTime;
+            // 单根钢坯总轧制时间
+            const totalBilletTime = passTime * passCount;
+            // 总生产时间（小时）= 单根钢坯时间 × 钢坯数量
+            const totalProductionSeconds = totalBilletTime * billetCount;
+            const totalProductionHours = totalProductionSeconds / 3600;
+            const totalProductionMinutes = totalProductionHours * 60;
+
+            // 7. 计算废品率
+            // 废品率 = 材质难度系数 × (延伸系数)^2.5 × 基础废品率(0.5%)
+            const materialCoeff = materialCoefficients[materialType].difficulty;
+            const baseScrapRate = 0.5; // 基础废品率 0.5%
+            const scrapRate = baseScrapRate * materialCoeff * Math.pow(elongationFactor, 2.5);
+
+            // 8. 计算其他指标
+            const totalRolledLength = billetCount * actualRolledLength / 1000; // 总轧制长度 (km)
+            const avgFlowRate = (targetWidth * targetThickness * maxSpeed * 60) / 1e9; // 平均秒流量 (吨/分钟，基于成品截面)
+
+            // 调试输出
+            console.log('=== 生产时间调试信息 ===');
+            console.log('原料尺寸 (mm):', billetLength, '×', billetWidth, '×', billetThickness);
+            console.log('成品尺寸 (mm):', targetLength, '×', targetWidth, '×', targetThickness);
+            console.log('单根钢坯体积 (m³):', billetVolume);
+            console.log('单根钢坯重量 (吨):', billetWeight);
+            console.log('总生产重量 (吨):', totalWeight);
+            console.log('需要钢坯数量 (根):', billetCount);
+            console.log('---');
+            console.log('延伸系数:', elongationFactor);
+            console.log('实际轧制长度 (m):', actualRolledLength);
+            console.log('咬入距离 (m):', biteDistance);
+            console.log('稳定轧制距离 (m):', rollingDistance);
+            console.log('---');
+            console.log('咬入速度 (m/s):', biteSpeed);
+            console.log('最大速度 (m/s):', maxSpeed);
+            console.log('道次间隙时间 (s):', gapTime);
+            console.log('道次数:', passCount);
+            console.log('---');
+            console.log('咬入时间 (s):', biteTime);
+            console.log('稳定轧制时间 (s):', rollingTime);
+            console.log('道次间隙时间 (s):', gapTime);
+            console.log('单道次总时间 (s):', passTime);
+            console.log('单根钢坯总时间 (s):', totalBilletTime);
+            console.log('---');
+            console.log('总生产时间 (秒):', totalProductionSeconds);
+            console.log('总生产时间 (小时):', totalProductionHours.toFixed(2));
+            console.log('总生产时间 (分钟):', totalProductionMinutes.toFixed(2));
+
+            // 更新显示
+            updateResults({
+                productionHours: totalProductionHours,
+                productionMinutes: totalProductionMinutes,
+                scrapRate: scrapRate,
+                elongationFactor: elongationFactor,
+                passCount: passCount,
+                avgReduction: (billetThickness - targetThickness) / passCount,
+                totalLength: totalRolledLength,
+                avgFlowRate: avgFlowRate,
+                billetCount: billetCount,
+                materialDifficulty: materialCoefficients[materialType].name,
+                billet: { width: billetWidth, thickness: billetThickness },
+                target: { width: targetWidth, thickness: targetThickness }
+            });
+
+            // 更新图表
+            updateCharts(targetThickness, targetWidth, billetWidth, billetThickness, materialType, elongationFactor);
+            } catch (error) {
+                console.error('计算过程中发生错误:', error);
+                console.error('错误堆栈:', error.stack);
+                alert('计算时发生错误: ' + error.message);
+            }
+        }
+
+        function updateResults(data) {
+            console.log('=== updateResults 被调用 ===');
+            console.log('传入的生产时间数据:', data);
+
+            // 生产时间 - 修复分钟计算
+            const hours = Math.floor(data.productionHours);
+            const remainingMinutes = (data.productionHours % 1) * 60;
+            const minutes = Math.round(remainingMinutes);
+            const timeDisplay = `${hours}小时 ${minutes}分钟`;
+            console.log('生产时间显示:', timeDisplay);
+            console.log('计算过程 - 小时:', hours, '余数分钟:', remainingMinutes, '最终分钟:', minutes);
+            document.getElementById('productionTime').textContent = timeDisplay;
+
+            // 废品率
+            const scrapRateElement = document.getElementById('scrapRate');
+            scrapRateElement.textContent = data.scrapRate.toFixed(2) + '%';
+
+            // 根据废品率设置颜色
+            scrapRateElement.style.color = data.scrapRate < 3 ? '#10b981' :
+                                          data.scrapRate < 8 ? '#f59e0b' : '#ef4444';
+
+            // 详细数据
+            document.getElementById('elongationFactor').textContent = data.elongationFactor.toFixed(2);
+            document.getElementById('passCount').textContent = data.passCount;
+            document.getElementById('avgReduction').textContent = data.avgReduction.toFixed(1) + ' mm/道次';
+            document.getElementById('totalLength').textContent = data.totalLength.toFixed(2) + ' km';
+            document.getElementById('avgFlowRate').textContent = data.avgFlowRate.toFixed(2) + ' 吨/分钟';
+            document.getElementById('billetCount').textContent = data.billetCount + ' 根';
+            document.getElementById('materialDifficulty').textContent = data.materialDifficulty;
+        }
+
+        function updateCharts(currentThickness, currentWidth, billetWidth, billetThickness, materialType, currentElongation) {
+            // 更新废品率趋势图
+            const thicknesses = [];
+            const scrapRates = [];
+            const startThickness = currentThickness - 10;
+            const endThickness = currentThickness + 10;
+
+            for (let t = Math.max(1, startThickness); t <= endThickness; t += 2) {
+                const newArea = currentWidth * t;
+                const newElongation = (billetWidth * billetThickness) / newArea;
+                const materialCoeff = materialCoefficients[materialType].difficulty;
+                const baseScrapRate = 0.5;
+                const newScrapRate = baseScrapRate * materialCoeff * Math.pow(newElongation, 2.5);
+
+                thicknesses.push(t);
+                scrapRates.push(newScrapRate.toFixed(2));
+            }
+
+            scrapRateChart.data.labels = thicknesses;
+            scrapRateChart.data.datasets[0].data = scrapRates;
+            scrapRateChart.update();
+
+            // 更新尺寸对比图
+            dimensionChart.data.datasets[0].data = [billetThickness, currentThickness];
+            dimensionChart.data.datasets[1].data = [billetWidth, currentWidth];
+            dimensionChart.update();
+        }
+
+        function resetCalculator() {
+            document.getElementById('billetLength').value = 12000;
+            document.getElementById('billetWidth').value = 300;
+            document.getElementById('billetThickness').value = 200;
+            document.getElementById('targetThickness').value = 20;
+            document.getElementById('targetWidth').value = 1500;
+            document.getElementById('targetLength').value = 12000;
+            document.getElementById('totalWeight').value = 500;
+            document.getElementById('materialType').value = 'carbon';
+            document.getElementById('maxSpeed').value = 15;
+            document.getElementById('biteSpeed').value = 1.5;
+            document.getElementById('gapTime').value = 3;
+
+            // 更新滑动条显示值
+            document.getElementById('maxSpeedValue').textContent = '15.0';
+            document.getElementById('biteSpeedValue').textContent = '1.5';
+            document.getElementById('gapTimeValue').textContent = '3.0';
+
+            calculate();
+        }
+
+        function testCalculation() {
+            console.log('=== 测试计算开始 ===');
+            
+            // 测试不同的总重量值
+            const testWeights = [100, 500, 1000, 2000];
+            
+            console.log('\n--- 测试不同重量的生产时间 ---');
+            testWeights.forEach(weight => {
+                document.getElementById('totalWeight').value = weight;
+                calculate();
+                
+                // 获取当前的生产时间显示
+                const timeElement = document.getElementById('productionTime');
+                console.log(`重量 ${weight} 吨 -> 生产时间: ${timeElement.textContent}`);
+            });
+            
+            // 恢复默认值
+            document.getElementById('totalWeight').value = 500;
+            calculate();
+            
+            console.log('\n=== 测试计算结束 ===');
+            alert('测试完成！请查看浏览器控制台(F12)查看详细的计算结果。');
+        }
+    </script>
+</body>
+</html>
